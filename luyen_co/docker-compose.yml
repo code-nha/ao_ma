@@ -1,0 +1,29 @@
+# docker compose up -d          # dựng + chạy nền
+# docker compose logs -f        # xem log job tải
+# docker compose down           # tắt
+#
+# Mở http://127.0.0.1:8765
+
+services:
+  downloader:
+    build: .
+    image: luyen-co-downloader
+    container_name: luyen-co-downloader
+    ports:
+      - "8765:8765"
+    volumes:
+      # video tải về nằm ở ./downloads trên máy host
+      - ./downloads:/downloads
+      # cookies.txt (định dạng Netscape) cho link cần đăng nhập.
+      # Trong UI, ô "cookiefile" nhập: /cookies/cookies.txt
+      - ./cookies:/cookies:ro
+    environment:
+      - TZ=Asia/Saigon
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8765/').read(1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s

@@ -17,3 +17,5 @@ __pycache__/
 luyen_co/models/
 luyen_co/out*/
 luyen_co/downloads/
+
+luyen_co/cookies/

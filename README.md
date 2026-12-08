@@ -102,6 +102,33 @@ Ví dụ:
 - Là **video** và cần cắt frame của một người cụ thể → chạy `luyen_co.py`
   (xem `luyen_co/README.md`), rồi lọc `crops/` bằng tool filter.
 
+## Chạy bằng Docker (không cần cài Python/ffmpeg trên máy)
+
+```powershell
+cd luyen_co
+
+# cách 1: docker compose
+docker compose up -d            # dựng + chạy nền, mở http://127.0.0.1:8765
+docker compose logs -f          # xem log tải
+docker compose down             # tắt
+
+# cách 2: docker thuần
+docker build -t luyen-co-downloader .
+docker run --rm -p 8765:8765 -v "${PWD}\downloads:/downloads" luyen-co-downloader
+```
+
+- Ảnh: `python:3.12-alpine` + ffmpeg + yt-dlp, **~218 MB** (đã build + test tải thật).
+- Video tải về nằm ở `luyen_co/downloads/` trên máy host (bind mount).
+- Link cần đăng nhập: bỏ `cookies.txt` (định dạng Netscape) vào `luyen_co/cookies/`,
+  rồi trong UI nhập đường dẫn **`/cookies/cookies.txt`** (đường dẫn *trong* container).
+  Chọn cookie trình duyệt (`chrome`/`edge`) **không** dùng được trong Docker vì
+  container không có profile trình duyệt.
+- Container nghe `0.0.0.0:8765`; đổi cổng ngoài bằng `-p 9000:8765`.
+- Đổi chất lượng/đầu ra: sửa `CMD` trong `Dockerfile` (`--max-height`, `--out`).
+- Image này **chỉ để tải video**. Tool lọc ảnh cần model ONNX + tuỳ chọn GPU nên
+  chạy trực tiếp trên máy (`--device cpu|gpu`), không đóng gói chung.
+
+
 ---
 
 # 2. Tool filter ảnh

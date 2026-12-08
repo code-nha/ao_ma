@@ -1,0 +1,6 @@
+# Image tải video chỉ cần đúng 2 file này. Chặn hết phần còn lại để không gửi
+# .venv/, models/ (640 MB), output/ (dataset) vào build context.
+*
+!download_ui.py
+!requirements-ui.txt
+!Dockerfile
