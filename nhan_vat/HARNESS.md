@@ -13,31 +13,42 @@ có đạo diễn).
 Ba khối:
 
 ```mermaid
-flowchart LR
+flowchart TB
+    HS[("Hồ sơ nhân vật<br/>IDENTITY, LIFE, STYLE")]:::data
+    KB[("Kho nét<br/>kbq.py")]:::data
+
     subgraph HT["Hội thoại"]
-        D["dialogue_director_v2.py<br/>cảnh, lượt, kiểm, sinh lại, tóm tắt cảnh"]
+        D["Đạo diễn v2"]:::code
     end
+
     subgraph NH["Ngoại hình"]
-        LH["luan_hoi.py<br/>chọn nét"] --> LOOK[("LOOK.kb.json")]
-        LOOK --> LL["look_loop.py<br/>vẽ, mắt chấm, nhân vật sửa"]
+        LH["luan_hoi.py<br/>chọn nét"]:::code
+        LOOK[("LOOK.kb.json")]:::data
+        LL["look_loop.py<br/>vẽ, chấm, sửa"]:::code
+        LH --> LOOK --> LL
         LL -- "--redo" --> LH
     end
-    subgraph CHUNG["Hạ tầng chung"]
-        CALL["call() tới Ollama"]
-        KB[("kho nét<br/>kbq.py")]
-        LOG[("log JSONL")]
-        V["viewer"]
-    end
-    D --> CALL
-    LH --> CALL
-    LL --> CALL
-    LH --> KB
-    LL --> KB
-    D --> LOG
-    LH --> LOG
-    LL --> LOG
-    LOG --> V
+
+    HS --> LH
+    KB --> LH
+    KB --> LL
+
+    D --> LOCAL["Ollama trên máy<br/>gemma4 e4b"]:::model
+    LH --> WEE["Ollama trên wee<br/>gemma4 26b"]:::model
+    LL --> WEE
+    LL --> COMFY["ComfyUI senlab<br/>Qwen Image 2.1"]:::model
+
+    D -.-> LOG[("Log JSONL")]:::data
+    LH -.-> LOG
+    LL -.-> LOG
+    LOG -.-> V["Viewer :8765"]:::code
+
+    classDef code fill:#EEEDFE,stroke:#534AB7,color:#26215C
+    classDef model fill:#E1F5EE,stroke:#0F6E56,color:#04342C
+    classDef data fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
 ```
+
+Màu trong các flowchart: tím là code, xanh là model, xám là dữ liệu, vàng là chỗ rẽ nhánh.
 
 Mỗi script là một file chạy độc lập (`python -I <script>`), chỉ dùng thư viện chuẩn. Code dùng chung duy nhất là module kho nét
 `characters/kb/kbq.py`; `call()` và đọc tham số (`opt()`) được chép lại trong từng script.
@@ -65,22 +76,38 @@ Hai nhân vật cùng một model, mỗi bên một system prompt riêng. Đạo
 
 **Vòng chạy**
 ```mermaid
-flowchart TD
-    S["Cảnh mới: SCENES[i]<br/>bối cảnh, mục tiêu, 3 diễn biến, ý riêng từng nhân vật"] --> N
-    N["Ghi chú riêng cho người nói:<br/>diễn biến kế (mỗi BEAT_EVERY lượt), cấm ý lặp,<br/>ghi chú để lại từ lượt trước"] --> B["build() rồi call()"]
-    B --> BL{"Lẫn vai? (regex)"}
-    BL -- "có, chưa quá 2 lần" --> R["Thêm STRONG_REMIND"] --> B
-    BL -- "không, hoặc đã sinh lại 2 lần" --> C{"Kiểm sau lượt"}
-    C -- "chào tạm biệt từ lượt 4 và đã tới diễn biến cuối" --> CUT["Cắt cảnh"]
-    C -- "đủ SCENE_MAX_TURNS lượt" --> CUT
-    C -- "giống lượt trước (Jaccard >= SIM_THRESHOLD)" --> EV["Xen kẽ: chèn sự kiện của người dẫn truyện,<br/>hoặc ghi chú cho người kia: hỏi hay kể chuyện mới"] --> N
-    C -- "chào tạm biệt sớm" --> FW["Ghi chú cho người kia:<br/>cảnh chưa xong, chưa ai được về"] --> N
-    C -- "bình thường" --> N
-    CUT --> SUM["Tóm tắt cảnh bằng call():<br/>chỉ sự kiện và điều đã biết, không bài học"]
-    SUM --> T{"Tổng token thoại<br/>còn dưới giới hạn?"}
-    T -- "còn" --> S
-    T -- "hết" --> END["Kết thúc"]
+sequenceDiagram
+    participant D as Đạo diễn (code)
+    participant M as Model
+
+    D->>D: soạn ghi chú riêng cho người nói
+    D->>M: vai + tóm tắt cảnh cũ + cảnh hiện tại + ghi chú
+    M-->>D: câu thoại
+
+    loop Lão Bảy lẫn vai (sinh lại tối đa 2 lần)
+        D->>M: gọi lại, thêm STRONG_REMIND
+        M-->>D: câu thoại mới
+    end
+
+    alt Đủ lượt, hoặc chào tạm biệt khi đã tới diễn biến cuối
+        D->>M: tóm tắt cảnh
+        M-->>D: tóm tắt
+        D->>D: sang cảnh mới, hoặc dừng khi hết token
+    else Lặp ý lượt trước
+        D->>D: chèn sự kiện, hoặc nhắc người kia đổi chuyện
+    else Chào tạm biệt sớm
+        D->>D: nhắc người kia là cảnh chưa xong
+    else Bình thường
+        D->>D: tới lượt người kia
+    end
 ```
+
+- Mỗi cảnh (`SCENES[i]`) có bối cảnh, mục tiêu, 3 diễn biến và ý riêng từng nhân vật.
+- Ghi chú trước lượt: diễn biến kế (mỗi `BEAT_EVERY` lượt), cấm ý lặp, ghi chú để lại từ lượt trước.
+- Cắt cảnh khi đủ `SCENE_MAX_TURNS` lượt, hoặc có lời chào tạm biệt từ lượt 4 và đã tới diễn biến cuối.
+- Lặp ý là Jaccard với lượt trước >= `SIM_THRESHOLD`; đạo diễn xen kẽ giữa chèn sự kiện của người dẫn truyện và ghi chú cho
+  người kia (hỏi hay kể chuyện mới).
+- Tóm tắt cảnh chỉ ghi sự kiện và điều đã biết, không bài học. Dừng khi tổng token thoại chạm giới hạn.
 
 **Dựng prompt mỗi lượt (`build`)**
 1. `system`: lời vai của người đang nói.
@@ -127,17 +154,29 @@ chặn kể lại: kể lại ít hẳn nhưng chậm hơn khoảng 35%, đang g
 ### 4.2 Luân hồi (`experiments/luan_hoi.py`)
 ```mermaid
 flowchart TD
-    F["Code đọc facts từ IDENTITY, LIFE, STYLE<br/>kb.facts()"] --> M1["Code lọc cứng menu:<br/>giới, tuổi, needs theo facts, trần dùng lại trong story"]
-    M1 --> M2["Luân hồi (LLM, không đóng vai)<br/>gạch giá trị không thể có"]
-    M2 --> S1["Bước 1: nhân vật chọn ô nhận diện (2-5)<br/>và ô phụ (tối đa 6)"]
-    S1 --> S2["Bước 2: nhân vật chọn giá trị cho các ô đó, từ menu"]
-    S2 --> K{"Code kiểm:<br/>mâu thuẫn (kb.check),<br/>lý do cho giá trị hiếm hoặc nổi bật"}
-    K -- "sai, còn lượt (FIX_ROUNDS 2)" --> S2
-    K -- "đạt" --> LC{"Luân hồi kiểm mâu thuẫn bằng LLM<br/>(LLM_CHECKS 2)"}
-    LC -- "còn mâu thuẫn, còn lượt" --> S2
-    LC -- "còn mâu thuẫn, hết lượt" --> DROP["Đưa ô chọn sau cùng về nét nền"] --> OUT
-    LC -- "đạt" --> OUT["Ô không chọn nhận nét nền;<br/>ghi LOOK.kb.json và sổ nét registry.json"]
+    A["Đọc facts từ hồ sơ"]:::code --> B["Lọc cứng menu"]:::code
+    B --> C["Luân hồi gạch giá trị không thể có"]:::model
+    C --> D["Nhân vật chọn ô"]:::model
+    D --> E["Nhân vật chọn giá trị"]:::model
+    E --> F{"Code kiểm<br/>đạt?"}:::gate
+    F -- "sai, còn lượt" --> E
+    F -- "đạt" --> G{"LLM còn thấy<br/>mâu thuẫn?"}:::gate
+    G -- "có, còn lượt" --> E
+    G -- "có, hết lượt" --> H["Đưa ô chọn sau cùng về nét nền"]:::code
+    G -- "không" --> I[("LOOK.kb.json<br/>registry.json")]:::data
+    H --> I
+
+    classDef code fill:#EEEDFE,stroke:#534AB7,color:#26215C
+    classDef model fill:#E1F5EE,stroke:#0F6E56,color:#04342C
+    classDef data fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+    classDef gate fill:#FAEEDA,stroke:#854F0B,color:#412402
 ```
+
+- Lọc cứng menu theo giới, tuổi, `needs` theo facts và trần dùng lại trong story. Bước Luân hồi gạch giá trị không đóng vai.
+- Nhân vật chọn 2-5 ô nhận diện và tối đa 6 ô phụ, rồi chọn giá trị từ menu. Ô không chọn nhận nét nền.
+- Code kiểm mâu thuẫn (`kb.check`) và lý do cho giá trị hiếm hoặc nổi bật; cho sửa `FIX_ROUNDS` 2 lượt.
+- LLM kiểm mâu thuẫn `LLM_CHECKS` 2.
+
 Giới hạn: tối đa 5 nét nổi bật; nét nhận diện tối đa 3 trong một nhóm ô; trùng nét nhận diện với một nhân vật khác cùng story
 tối đa 1; một giá trị chỉ được bấy nhiêu nhân vật cùng nhóm (giới x tuổi) trong story dùng: `max(CAP_MIN 2, CAP_SHARE 0.2 x số
 nhân vật của nhóm)`.
@@ -150,16 +189,40 @@ Log: `experiments/logs/luan_hoi.jsonl` (mỗi lần chạy một dòng, có từ
 
 ### 4.3 Vòng ảnh (`experiments/look_loop.py`)
 ```mermaid
-flowchart TD
-    P["Dựng prompt từ picks:<br/>câu mở cố định + câu nhấn (tối đa 3 ô, dùng paint) + kb.prompt()"] --> R["Vẽ 2 ảnh trên ComfyUI senlab<br/>Qwen Image 2.1, 896x1152, 30 bước, seed 1101 và 2202, từng ảnh một"]
-    R --> E1["Mắt, SYS_DESC (vision, không thấy LOOK):<br/>tả từng bộ phận"]
-    E1 --> E2["Mắt, SYS_CMP (text): so lời tả với LOOK từng ô<br/>yes / partly / no / not visible"]
-    E2 --> G["Code: cổng (giới, tuổi ±10, không đẹp hóa)<br/>và điểm (nét nhận diện x2)"]
-    G --> ME["Nhân vật, SYS_ME (vision + bảng mắt):<br/>is_me yes / almost / no, tối đa 3 sửa<br/>vòng cuối: không được sửa"]
-    ME --> STOP{"yes và qua cổng,<br/>không sửa gì,<br/>hoặc vòng cuối?"}
-    STOP -- "không" --> FIX["Nhấn mạnh: thêm vào câu nhấn<br/>repick / plain: luan_hoi --redo<br/>chọn lại trùng giá trị cũ thì chuyển thành nhấn mạnh"] --> P
-    STOP -- "có" --> KEEP["Giữ bản theo thứ tự: yes qua cổng, yes > almost > no, qua cổng, điểm<br/>ghi LOOK.kb.json (thêm khối render) và sổ nét"]
+sequenceDiagram
+    participant C as look_loop (code)
+    participant R as ComfyUI
+    participant E as Mắt (model)
+    participant N as Nhân vật (model)
+    participant L as luan_hoi
+
+    loop Mỗi vòng, tới khi đạt hoặc vòng cuối
+        C->>R: prompt dựng từ LOOK
+        R-->>C: 2 ảnh
+        C->>E: ảnh (không kèm LOOK)
+        E-->>C: tả từng bộ phận
+        C->>E: so lời tả với LOOK
+        E-->>C: yes / partly / no / not visible
+        C->>C: tính cổng và điểm
+        C->>N: ảnh + bảng của mắt
+        N-->>C: is_me + tối đa 3 sửa
+        opt Cần chọn lại nét
+            C->>L: --redo các ô đó
+            L-->>C: LOOK mới
+        end
+    end
+    C->>C: giữ bản tốt nhất, ghi LOOK.kb.json
 ```
+
+- Prompt: câu mở cố định + câu nhấn (tối đa 3 ô, dùng `paint`) + `kb.prompt()`.
+- Ảnh: Qwen Image 2.1, 896x1152, 30 bước, seed 1101 và 2202, vẽ từng ảnh một.
+- Mắt gọi hai lần: `SYS_DESC` (vision, không thấy LOOK), rồi `SYS_CMP` (text) so từng ô.
+- Code tính cổng (giới, tuổi ±10, không đẹp hóa) và điểm (nét nhận diện x2).
+- Nhân vật (`SYS_ME`) trả `is_me` yes / almost / no; vòng cuối không được sửa.
+- Dừng khi `yes` và qua cổng, khi không sửa gì, hoặc ở vòng cuối.
+- Sửa kiểu nhấn mạnh thì thêm vào câu nhấn; `repick` / `plain` thì gọi `luan_hoi --redo`, chọn lại trùng giá trị cũ thì chuyển
+  thành nhấn mạnh.
+- Giữ bản theo thứ tự: yes qua cổng, yes > almost > no, qua cổng, điểm. `LOOK.kb.json` được thêm khối `render`, kèm cập nhật sổ nét.
 
 Vòng cuối model vẫn có thể trả về sửa (nếu server bỏ qua `maxItems 0`): code chỉ ghi vào `changes_ignored`, không áp.
 Cần harness ngoài repo `render_t2i.py` (`C:\Users\khoa\xyz\hoa_si\qwen\research_v2\harness`) để dựng workflow ComfyUI.
