@@ -1,0 +1,1 @@
+{"error":{"message":"The model `nope` does not exist. Valid aliases: qwen4-35b-a3b.","type":"NotFoundError","param":"model","code":404}}

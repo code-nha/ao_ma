@@ -95,3 +95,9 @@ Câu hỏi còn mở:
   - 26B hay chốt lượt bằng một câu đạo lý.
 - Chưa test gemma4:12b.
 - Session `ebook_maker` đang cần định dạng profile nhân vật để làm skill tạo ảnh chân dung. Định dạng này nên lấy từ IDENTITY và phần ngoại hình, sau khi chốt cấu trúc persona.
+
+---
+
+## 4. Ảnh nhân vật trên Kling
+
+Đã chuyển sang [`kling_look_and_feel.md`](kling_look_and_feel.md): element, giới hạn khi tạo, credit, quy trình và nhật ký thử.

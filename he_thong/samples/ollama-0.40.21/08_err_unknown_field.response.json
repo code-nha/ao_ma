@@ -1,0 +1,1 @@
+{"id":"chatcmpl-DABAV5ZDYDKYQ6E3BOHVIYPRKH","object":"chat.completion","created":1797090596,"model":"gemma4:26b","system_fingerprint":"fp_ollama","choices":[{"index":0,"message":{"role":"assistant","content":"391"},"finish_reason":"stop"}],"usage":{"prompt_tokens":29,"prompt_tokens_details":{"cached_tokens":24},"completion_tokens":4,"total_tokens":33}}

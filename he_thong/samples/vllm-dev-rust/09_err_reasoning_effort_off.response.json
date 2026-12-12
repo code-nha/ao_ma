@@ -1,0 +1,1 @@
+{"error":{"message":"Failed to deserialize the JSON body into the target type: reasoning_effort: unknown variant `off`, expected one of `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max` at line 1 column 168","type":"Bad Request","param":"body.reasoning_effort","code":400}}

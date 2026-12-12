@@ -1,0 +1,1 @@
+{"model":"qwen3.5-2b","temperature":0,"chat_template_kwargs":{"enable_thinking":false},"max_tokens":300,"messages":[{"role":"system","content":"You are a careful assistant working in a sandbox."},{"role":"user","content":"How many lines does /work/data.csv have? Use the shell tool."}]}
