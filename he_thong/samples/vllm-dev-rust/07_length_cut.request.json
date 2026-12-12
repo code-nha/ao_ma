@@ -1,0 +1,1 @@
+{"model":"qwen4-35b-a3b","temperature":0,"max_tokens":5,"messages":[{"role":"user","content":"Write a long poem about rivers."}],"chat_template_kwargs":{"enable_thinking":false}}

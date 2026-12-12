@@ -1,0 +1,1 @@
+{"id":"chatcmpl-HHQU5VCCYZC7JWBX3G4SPPAC7E","object":"chat.completion","created":1797090595,"model":"gemma4:26b","system_fingerprint":"fp_ollama","choices":[{"index":0,"message":{"role":"assistant","content":"In the silent, silver"},"finish_reason":"length"}],"usage":{"prompt_tokens":20,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens":5,"total_tokens":25}}

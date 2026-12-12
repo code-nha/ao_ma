@@ -1,0 +1,1 @@
+{"error":{"message":"Model 'nope-not-a-model' not found. Available models: kev-4b-mlx-8bit, gemma-4-26B-A4B-it-qat-uncensored-heretic-mlx-vlm-4Bit, Qwen3-Embedding-0.6B-4bit-DWQ, Qwen4-35B-A3B-oQ4e-mtp","type":"not_found_error","param":null,"code":null}}
